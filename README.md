@@ -1,33 +1,32 @@
 # AI Workflow Lab
 
-> AI 도구 탐색부터 비즈니스 시나리오 기반 실습 프로젝트까지 — 실무 AI 역량을 키우는 통합 플랫폼
+**업무에 맞는 AI 도구를 고르고, 실습한 내용을 다시 찾아보는 Java 웹 애플리케이션입니다.**
 
-> **Status:** Archived (개발 종료)
-> **개발 기간:** 2026-01-22 ~ 2026-03-16
-> **종료 사유:** 계획 종료 — 학습·탐색 목적 달성 후 마감
-> **라이브 데모:** 없음. 현재 가동 중인 서버·도메인 없음
-> **재현:** Tomcat 9 + MySQL 8 수동 구성 ([설치 및 실행](#설치-및-실행))
+[도구 탐색 화면](AI/user/tools/navigator.jsp) · [실습 화면](AI/user/lab/session.jsp) · [실습 이력 API](WEB-INF/src/servlet/LabSessionServlet.java) · [설치 및 실행](#설치-및-실행)
 
-이 저장소는 더 이상 개발·운영되지 않는다. 아래 문서는 개발 당시의 설계와 구현을
-기록으로 남긴 것이다. 개발 기간은 사람이 작성한 커밋 41건의 최초·최종 시점을
-실측한 값이다.
-
-> **배포 이력에 대하여**: 이 저장소에는 **실제 배포·운영 기록이 남아 있지 않다.**
-> `docs/DEPLOYMENT.md` 는 새 서버에 올리는 방법을 적은 일반 가이드이고,
-> GitHub Actions 실행 이력은 0건이며, 배포된 도메인·서버를 가리키는 기록도 없다.
-> 따라서 이 문서에는 운영 기간이나 가동 실적을 적지 않는다.
+> **개발 종료** · 2026.01.22 – 03.16 · Java 11 / Tomcat 9 / MySQL 8  
+> 학습 목적으로 만든 프로젝트입니다. 현재 공개 데모는 없으며 저장소에서 구현과 로컬 실행 절차를 확인할 수 있습니다.
 
 ## 프로젝트 개요
 
-AI Workflow Lab은 다양한 AI 도구를 목적에 맞게 탐색·비교하고, 실제 비즈니스 시나리오 기반의 실습 프로젝트를 수행하며 AI 실무 역량을 쌓을 수 있는 웹 애플리케이션입니다. 구독 플랜을 통해 서비스를 이용할 수 있습니다.
+AI 도구를 비교한 뒤 실제 업무에서 어떻게 활용할지 시험해 볼 수 있도록 탐색과 실습을 연결했습니다.
+
+| 사용자가 하는 일 | 구현에서 볼 부분 |
+|---|---|
+| 목적에 맞는 도구 찾기 | 카테고리·국가·난이도 필터와 키워드 검색, 도구 비교 및 순위 조회 |
+| 시나리오별 실습 | 프로젝트별 실습 화면, Playground, AI 도우미 |
+| 이전 작업 이어가기 | [실습 이력 서블릿](WEB-INF/src/servlet/LabSessionServlet.java)에서 사용자와 프로젝트를 확인하고 [데이터 접근 코드](WEB-INF/src/dao/LabSessionDAO.java)로 실행 내역을 저장·조회 |
 
 ### 핵심 기능
 
-- **AI 도구 탐색기**: 카테고리·국가·난이도·키워드 필터, 비교, 랭킹 조회
-- **실습 랩 (AI Lab)**: 프로젝트형 실습, Playground, AI 도우미, 실행 이력 저장
-- **뉴스·벤치마크**: 도구별 뉴스, 성장 랭킹, 벤치마크 스냅샷 제공
-- **결제·구독**: 플랜 구독, 크레딧 패키지 구매, 주문/구독 관리
-- **관리자 대시보드**: 도구·뉴스·벤치마크·사용자·매출·분석 통합 관리
+탐색과 실습 외에 뉴스·벤치마크, 구독 플랜과 크레딧, 주문 관리, 관리자 대시보드를 구현했습니다.
+
+<details>
+<summary>개발 기간과 배포 기록의 범위</summary>
+
+개발 기간은 사람이 작성한 커밋 41건의 최초·최종 시점 기준입니다. [배포 문서](docs/DEPLOYMENT.md)는 새 서버 설정을 위한 안내입니다. 저장소에서 실제 서비스 운영 기간이나 결제 실적을 확인할 근거는 찾지 못했습니다.
+
+</details>
 
 ---
 
@@ -53,28 +52,21 @@ AI Workflow Lab은 다양한 AI 도구를 목적에 맞게 탐색·비교하고,
 | Axios | 최신 | HTTP 클라이언트 |
 
 ### 아키텍처
+
+실습 이력을 저장하고 불러오는 경로입니다.
+
 ```mermaid
-graph LR
-
-A["Client (Browser)"] --> B["Apache Tomcat 9"]
-
-B --> C["SecurityHeadersFilter\nRateLimitFilter"]
-
-C --> D["Servlet (REST API)"]
-
-D --> E["Service Layer"]
-
-E --> F["DAO Layer"]
-
-F --> G["MySQL 8.0\n(HikariCP)"]
-
-D --> H["JSP View"]
-
-H --> A
+flowchart TD
+    A["브라우저 · 실습 화면"] --> B["Tomcat 9 · 웹 필터"]
+    B --> C["LabSessionServlet"]
+    C --> D["LabSessionDAO"]
+    D --> E[("MySQL 8")]
+    C --> F["JSON 응답"]
+    F --> A
 ```
 
-- **MVC + DAO + Service 패턴**: JSP + Servlet + Service + DAO 기반 구조, 명확한 관심사 분리 (3-tier)
-- **RESTful Servlet**: `/AI/api/*`, `/AI/api/news/*`, `/AI/api/rankings/*`, `/AI/api/lab-sessions/*`
+- **역할 분리** · JSP에서 화면을 구성하고 서블릿이 요청을 처리합니다. 도구 조회와 실습 이력 API는 각각 DAO를 호출해 데이터를 읽고 씁니다.
+- **API 경로** · [web.xml](WEB-INF/web.xml)에서 `/AI/api/ai-tools/*`, `/AI/api/news/*`, `/AI/api/rankings/*`, `/AI/api/lab-sessions/*` 매핑을 확인할 수 있습니다.
 - **세션 기반 인증**: 사용자·관리자 분리 인증, OAuth 로그인 지원
 - **보안 필터 기반 배포**: CSP, X-Frame-Options, Rate Limit, Sitemap/robots 운영
 
@@ -253,7 +245,7 @@ sudo systemctl restart tomcat9
 | `dao.AIToolDAO` | AI 도구 CRUD, 검색, 추천 |
 | `dao.LabProjectDAO` | 실습 프로젝트 CRUD, 필터링 |
 | `dao.UserDAO` | 사용자 CRUD, 인증 |
-| `servlet.AIToolServlet` | `/AI/api/tools/*` REST API |
+| `servlet.AIToolServlet` | `/AI/api/ai-tools/*` REST API |
 | `servlet.NewsServlet` | 뉴스 목록/상세 API |
 | `servlet.RankingServlet` | 랭킹/상승 도구/벤치마크 API |
 | `servlet.PaymentServlet` | 결제 및 주문 처리 API |
@@ -267,7 +259,7 @@ sudo systemctl restart tomcat9
 | `util.PasswordUtil` | BCrypt 비밀번호 해싱 |
 | `util.EscapeUtil` | XSS 방지 HTML 이스케이프 |
 | `util.CSRFUtil` | CSRF 토큰 생성·검증 |
-| `service.AIToolService` | AI 도구 비즈니스 로직 (DAO ↔ Servlet 중간 레이어) |
+| [`dao.AIToolDAO`](WEB-INF/src/dao/AIToolDAO.java) | 도구 조회와 검색에 쓰는 데이터 접근 코드 |
 
 ---
 
