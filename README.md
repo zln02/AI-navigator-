@@ -15,11 +15,12 @@
 |---|---|
 | 목적에 맞는 도구 찾기 | 카테고리·국가·난이도 필터와 키워드 검색, 도구 비교 및 순위 조회 |
 | 시나리오별 실습 | 프로젝트별 실습 화면과 Playground에서 AI 도우미 사용 |
-| 지난 답변 찾기 | 로그인한 사용자의 기록을 최신순으로 조회하거나 특정 프로젝트의 마지막 기록만 가져오기 |
+| 진도 이어가기 | 완료한 단계와 메모를 [진도 저장 코드](AI/user/lab/save-progress.jsp#L21-L31)에서 받아 [사용자별 진도](WEB-INF/src/dao/UserProgressDAO.java#L21-L92)로 저장하고 실습을 다시 열 때 복원 |
+| 지난 답변 찾기 | 질문과 답변을 실행 이력에 저장하고 [Playground](AI/user/lab/playground.jsp#L23-L32)에서 로그인한 사용자의 최근 결과를 최대 6건까지 표시 |
 
 ### 핵심 기능
 
-실습 이력을 저장하는 과정은 다음 세 파일에서 확인할 수 있습니다.
+진도와 실행 이력은 따로 저장합니다. 진도는 어디까지 했는지, 실행 이력은 어떤 질문에 어떤 답이 왔는지를 남깁니다. 실행 이력의 저장 경로는 다음과 같습니다.
 
 1. [실습 화면](AI/user/lab/session.jsp)은 질문, 답변, 사용 모델과 프로젝트 번호를 서버에 보냅니다.
 2. [실습 이력 서블릿](WEB-INF/src/servlet/LabSessionServlet.java)은 로그인한 계정에서 사용자 번호를 가져와 기록에 넣습니다.
@@ -59,7 +60,7 @@
 
 ### 아키텍처
 
-로그인한 사용자가 실습을 저장하거나 지난 답변을 요청할 때의 처리 흐름입니다.
+로그인한 사용자의 실행 이력을 저장하는 API와 화면을 처음 열 때 기록을 읽는 경로입니다.
 
 ```mermaid
 flowchart TD
@@ -69,9 +70,12 @@ flowchart TD
     D --> E[("MySQL 8")]
     C --> F["JSON 응답"]
     F --> A
+    G["Playground 첫 화면"] --> D
+    H["실습 진도 · 메모"] --> I["save-progress.jsp"] --> J["UserProgressDAO"] --> E
 ```
 
-- **역할 분리** · JSP에서 화면을 구성하고 서블릿이 요청을 처리합니다. 도구 조회와 실습 이력 API는 각각 DAO를 호출해 데이터를 읽고 씁니다.
+- **조회 경로** · [Playground](AI/user/lab/playground.jsp#L23-L32)는 첫 화면을 그릴 때 데이터 접근 코드(DAO)를 직접 호출합니다. 프로젝트를 선택하면 해당 프로젝트의 기록만 [표시합니다](AI/user/lab/playground.jsp#L187-L211).
+- **저장 상태의 한계** · [진도 저장](AI/user/lab/session.jsp#L648-L674) 표시가 서버의 저장 성공을 보장하지 않습니다. [실행 이력 저장](AI/user/lab/session.jsp#L686-L709)에 실패해도 별도 알림이 없어 답변을 받은 뒤 다시 열었을 때 기록이 없을 수 있습니다.
 - **API 경로** · [web.xml](WEB-INF/web.xml)에서 `/AI/api/ai-tools/*`, `/AI/api/news/*`, `/AI/api/rankings/*`, `/AI/api/lab-sessions/*` 매핑을 확인할 수 있습니다.
 - **세션 기반 인증**: 사용자·관리자 분리 인증, OAuth 로그인 지원
 - **보안 필터 기반 배포**: CSP, X-Frame-Options, Rate Limit, Sitemap/robots 운영
