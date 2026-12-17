@@ -1,30 +1,36 @@
 # AI Workflow Lab
 
-**업무에 맞는 AI 도구를 고르고, 실습한 내용을 다시 찾아보는 Java 웹 애플리케이션입니다.**
+**AI 도구를 비교하고, 실습 중 주고받은 질문과 답변을 프로젝트별로 다시 찾는 Java 웹 앱입니다.**
 
 [도구 탐색 화면](AI/user/tools/navigator.jsp) · [실습 화면](AI/user/lab/session.jsp) · [실습 이력 API](WEB-INF/src/servlet/LabSessionServlet.java) · [설치 및 실행](#설치-및-실행)
 
-> **개발 종료** · 2026.01.22 – 03.16 · Java 11 / Tomcat 9 / MySQL 8  
-> 학습 목적으로 만든 프로젝트입니다. 현재 공개 데모는 없으며 저장소에서 구현과 로컬 실행 절차를 확인할 수 있습니다.
+> **개발 종료** · 2026년 1~3월 · Java 11 / Tomcat 9 / MySQL 8  
+> 학습용 프로젝트입니다. 공개 데모는 제공하지 않습니다. 아래 링크에서 화면과 서버가 실습 이력을 주고받는 과정을 확인할 수 있습니다.
 
 ## 프로젝트 개요
 
-AI 도구를 비교한 뒤 실제 업무에서 어떻게 활용할지 시험해 볼 수 있도록 탐색과 실습을 연결했습니다.
+실습 중 같은 질문을 여러 도구에 입력하면 어느 프로젝트에서 어떤 답을 받았는지 찾기 어렵습니다. 이 앱은 도구를 고르는 화면과 실습 기록을 연결합니다.
 
 | 사용자가 하는 일 | 구현에서 볼 부분 |
 |---|---|
 | 목적에 맞는 도구 찾기 | 카테고리·국가·난이도 필터와 키워드 검색, 도구 비교 및 순위 조회 |
-| 시나리오별 실습 | 프로젝트별 실습 화면, Playground, AI 도우미 |
-| 이전 작업 이어가기 | [실습 이력 서블릿](WEB-INF/src/servlet/LabSessionServlet.java)에서 사용자와 프로젝트를 확인하고 [데이터 접근 코드](WEB-INF/src/dao/LabSessionDAO.java)로 실행 내역을 저장·조회 |
+| 시나리오별 실습 | 프로젝트별 실습 화면과 Playground에서 AI 도우미 사용 |
+| 지난 답변 찾기 | 로그인한 사용자의 기록을 최신순으로 조회하거나 특정 프로젝트의 마지막 기록만 가져오기 |
 
 ### 핵심 기능
 
-탐색과 실습 외에 뉴스·벤치마크, 구독 플랜과 크레딧, 주문 관리, 관리자 대시보드를 구현했습니다.
+실습 이력을 저장하는 과정은 다음 세 파일에서 확인할 수 있습니다.
+
+1. [실습 화면](AI/user/lab/session.jsp)은 질문, 답변, 사용 모델과 프로젝트 번호를 서버에 보냅니다.
+2. [실습 이력 서블릿](WEB-INF/src/servlet/LabSessionServlet.java)은 로그인한 계정에서 사용자 번호를 가져와 기록에 넣습니다.
+3. [데이터 접근 코드](WEB-INF/src/dao/LabSessionDAO.java)는 사용자별로 내역을 조회합니다. 프로젝트를 지정하면 두 번호가 모두 일치하는 기록만 반환합니다.
+
+이 밖에 뉴스·벤치마크, 구독 플랜과 크레딧, 주문 관리, 관리자 화면이 있습니다.
 
 <details>
 <summary>개발 기간과 배포 기록의 범위</summary>
 
-개발 기간은 사람이 작성한 커밋 41건의 최초·최종 시점 기준입니다. [배포 문서](docs/DEPLOYMENT.md)는 새 서버 설정을 위한 안내입니다. 저장소에서 실제 서비스 운영 기간이나 결제 실적을 확인할 근거는 찾지 못했습니다.
+개발 기간은 2026년 1월 22일부터 3월 16일까지의 커밋 기록을 기준으로 표시했습니다. [배포 문서](docs/DEPLOYMENT.md)는 당시 서버 구성 예시입니다. 데이터베이스 이름과 접속 설정은 현재 [DBConnect](WEB-INF/src/db/DBConnect.java)와 아래 실행 절차를 기준으로 확인하세요.
 
 </details>
 
@@ -49,11 +55,11 @@ AI 도구를 비교한 뒤 실제 업무에서 어떻게 활용할지 시험해 
 | Bootstrap | 5.3.3 | UI 컴포넌트 |
 | Bootstrap Icons | 1.11.3 | 아이콘 |
 | GSAP | 3.x | 애니메이션 |
-| Axios | 최신 | HTTP 클라이언트 |
+| Axios | — | HTTP 클라이언트 |
 
 ### 아키텍처
 
-실습 이력을 저장하고 불러오는 경로입니다.
+로그인한 사용자가 실습을 저장하거나 지난 답변을 요청할 때의 처리 흐름입니다.
 
 ```mermaid
 flowchart TD
@@ -69,6 +75,14 @@ flowchart TD
 - **API 경로** · [web.xml](WEB-INF/web.xml)에서 `/AI/api/ai-tools/*`, `/AI/api/news/*`, `/AI/api/rankings/*`, `/AI/api/lab-sessions/*` 매핑을 확인할 수 있습니다.
 - **세션 기반 인증**: 사용자·관리자 분리 인증, OAuth 로그인 지원
 - **보안 필터 기반 배포**: CSP, X-Frame-Options, Rate Limit, Sitemap/robots 운영
+
+| 실습 이력 요청 | 동작 |
+|---|---|
+| `POST /AI/api/lab-sessions/` | 로그인한 계정에 실습 내용 저장 |
+| `GET /AI/api/lab-sessions/history` | 최근 기록 조회. `projectId`로 범위를 좁히고 `limit`으로 개수를 지정합니다. |
+| `GET /AI/api/lab-sessions/latest` | `projectId`가 가리키는 프로젝트에서 가장 최근 기록 한 건 조회 |
+
+[실습 이력 테이블](AI/database/migrations/20260311_create_lab_sessions.sql)에는 질문과 답변도 저장됩니다. 실습에는 공개 가능한 예시를 사용하세요.
 
 ---
 
@@ -153,25 +167,30 @@ ROOT/
 
 ### 필수 요구사항
 
-- Java 11 이상
-- Apache Tomcat 9.0 이상
-- MySQL 8.0 이상
+아래는 Linux에서 Tomcat의 `ROOT`에 프로젝트를 배치한 경우의 설정 예시입니다. 빈 환경에서는 먼저 라이브러리와 기존 사용자 테이블을 준비해야 합니다.
+
+- Java 11 JDK
+- Apache Tomcat 9 (`javax.servlet` 사용)
+- MySQL 8과 MySQL Connector/J
+- [Git 제외 목록](.gitignore)에 들어 있는 `WEB-INF/lib/`의 JAR 파일은 별도로 준비합니다. 위 표의 HikariCP, Gson, BCrypt, SLF4J 등 프로젝트가 참조하는 라이브러리를 확인하세요.
+
+[AI 도우미](AI/api/chat.jsp)가 외부 모델을 호출하려면 사용자 API 키 또는 서버의 `ANTHROPIC_API_KEY`가 필요합니다. DB 연결 설정과 외부 모델 인증은 별개입니다.
 
 ### 1. 데이터베이스 설정
+
+아래 예시는 로컬 개발용입니다. 먼저 MySQL에 접속합니다.
 
 ```bash
 # MySQL 접속
 mysql -u root -p
+```
 
+```sql
 # 데이터베이스 및 사용자 생성
 CREATE DATABASE ai_navigator CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 CREATE USER 'aiworkflow'@'localhost' IDENTIFIED BY 'your_secure_password';
 GRANT ALL PRIVILEGES ON ai_navigator.* TO 'aiworkflow'@'localhost';
 FLUSH PRIVILEGES;
-
-# 스키마 적용
-USE ai_navigator;
-SOURCE /path/to/AI/database/ai_workflow_lab_schema.sql;
 ```
 
 ### 2. 환경 변수 설정 (systemd)
@@ -179,10 +198,10 @@ SOURCE /path/to/AI/database/ai_workflow_lab_schema.sql;
 ```bash
 # /etc/systemd/system/tomcat9.service.d/env.conf 생성
 sudo mkdir -p /etc/systemd/system/tomcat9.service.d
-sudo tee /etc/systemd/system/tomcat9.service.d/env.conf << 'EOF'
+sudo tee /etc/systemd/system/tomcat9.service.d/env.conf > /dev/null << 'EOF'
 [Service]
 Environment="ENVIRONMENT=production"
-Environment="DB_URL=jdbc:mysql://localhost:3306/ai_navigator?useSSL=true&serverTimezone=UTC&requireSSL=false&verifyServerCertificate=false"
+Environment="DB_URL=jdbc:mysql://localhost:3306/ai_navigator?serverTimezone=UTC"
 Environment="DB_USER=aiworkflow"
 Environment="DB_PASSWORD=your_secure_password"
 Environment="ENCRYPTION_KEY=your_32_plus_char_random_secret"
@@ -194,14 +213,15 @@ sudo systemctl daemon-reload
 
 ### 3. DB 마이그레이션 적용
 
+[기본 스키마](AI/database/ai_workflow_lab_schema.sql)는 `users(id)`를 참조하며 사용자 테이블을 만들지 않습니다. 새 데이터베이스라면 관련 사용자 스키마를 먼저 준비하세요. 기존 DB에서는 이미 적용한 마이그레이션을 확인하고 필요한 파일만 적용합니다.
 ```bash
 cd /var/lib/tomcat9/webapps/ROOT
 
 mysql -u aiworkflow -p ai_navigator < AI/database/ai_workflow_lab_schema.sql
 
-# 추가 마이그레이션
+# 미적용 파일만 있는 경우의 실행 예시
 for f in AI/database/migrations/*.sql; do
-  mysql -u aiworkflow -p ai_navigator < "$f"
+  mysql -u aiworkflow -p ai_navigator < "$f" || break
 done
 ```
 
@@ -209,7 +229,7 @@ done
 
 ```bash
 cd /var/lib/tomcat9/webapps/ROOT
-
+mkdir -p WEB-INF/classes
 javac -encoding UTF-8 \
   -cp "WEB-INF/lib/*:/usr/share/tomcat9/lib/*:WEB-INF/classes" \
   -d WEB-INF/classes \
@@ -265,9 +285,9 @@ sudo systemctl restart tomcat9
 
 ## 보안
 
-- **환경변수 DB 설정**: DB 자격증명 코드 외부화, 프로덕션에서 환경변수 미설정 시 서버 시작 차단
+- **DB 연결 설정** · [DBConnect](WEB-INF/src/db/DBConnect.java)는 개발 모드가 아닐 때 `DB_URL`, `DB_USER`, `DB_PASSWORD` 중 하나라도 없으면 초기화를 중단합니다.
 - **Session Fixation 방지**: 로그인·회원가입 시 `session.invalidate()` 후 세션 재생성
-- **XSS 방지**: 모든 사용자 입력 출력 시 `EscapeUtil.escapeHtml()` 적용
+- **화면 출력** · HTML 이스케이프에 `EscapeUtil.escapeHtml()` 사용
 - **CSRF 보호**: 폼 제출 시 토큰 검증
 - **Rate Limiting**: IP 기반 요청 제한 (로그인 5회/분, 일반 60회/분)
 - **보안 헤더**: `X-Content-Type-Options`, `X-Frame-Options`, `CSP` 자동 적용
